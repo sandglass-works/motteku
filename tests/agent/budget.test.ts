@@ -5,8 +5,11 @@ import { describe, expect, it } from "vitest";
 import { frontmatter, overBudgetMessage, read, ruleFiles, skillNames } from "./helpers.ts";
 
 const LIMITS = {
-  /** 毎ターン載る。 */
-  claudeMd: 2500,
+  /**
+   * 毎ターン載る。「画面の作り方」は要約すると項目が落ち（目的・続けて当てること・絵文字）、次の改修で元の書き方に
+   * 戻ったので、項目を減らさずに書く分だけ 2500 から上げた。
+   */
+  claudeMd: 3000,
   /** 触ったパスに当たると載る。 */
   rule: 1200,
   /** skill 1本の description。全 skill ぶんが毎ターン載る。 */
