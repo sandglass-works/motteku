@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { CHECKS, WARNINGS } from "../../.claude/hooks/checks/index.ts";
+import { isMemoryPath } from "../../.claude/hooks/checks/memory-placement.ts";
 import { commandsOf } from "../../.claude/hooks/lib/shell.ts";
 import { commonGitDir, recordWarning, WARNING_LOG } from "../../.claude/hooks/lib/warnings.ts";
 
@@ -114,6 +115,67 @@ describe("警告を出すもの（MUST_WARN）", () => {
 describe("警告を出さないもの（MUST_PASS）", () => {
   it.each(MUST_PASS)("%s", (command) => {
     expect(warned(command)).toEqual([]);
+  });
+});
+
+const MEMORY = "~/.claude/projects/-work-motteku/memory";
+
+const MUST_WARN_MEMORY: readonly string[] = [
+  `cat > ${MEMORY}/rule.md <<'EOF'\nbody\nEOF`,
+  `echo "- [x](x.md)" >> ${MEMORY}/MEMORY.md`,
+  "echo x >> /work/home/.claude/projects/-work-motteku/memory/MEMORY.md",
+  `printf x | tee -a ${MEMORY}/MEMORY.md`,
+  `cp scratch/x.md ${MEMORY}/`,
+  `mv scratch/x.md ${MEMORY}/x.md`,
+  `touch ${MEMORY}/new.md`,
+  `sed -i '' 's/a/b/' ${MEMORY}/rule.md`,
+  `perl -pi -e 's/a/b/' ${MEMORY}/rule.md`,
+  `cd /tmp && cat a.md > ${MEMORY}/a.md`,
+];
+
+const MUST_PASS_MEMORY: readonly string[] = [
+  `cat ${MEMORY}/MEMORY.md`,
+  `ls ${MEMORY}`,
+  `grep -rn worktree ${MEMORY}`,
+  `sed -n 1,20p ${MEMORY}/rule.md`,
+  `rm ${MEMORY}/old.md`,
+  `cp ${MEMORY}/rule.md scratch/`,
+  `git commit -m "${MEMORY}/rule.md > x"`,
+  "echo x > scratch/memory/a.md",
+  "echo x > .claude/projects.md",
+];
+
+describe("メモリへ書く操作の警告", () => {
+  const tool = (name: string, toolInput: Record<string, unknown>) =>
+    Object.values(WARNINGS)
+      .map((check) => check({ tool: name, toolInput, cwd: TREE, commands: undefined }))
+      .filter((r) => r !== undefined);
+
+  it("パスの見分け", () => {
+    expect(isMemoryPath(`${MEMORY}/a.md`)).toBe(true);
+    expect(isMemoryPath(MEMORY)).toBe(true);
+    expect(isMemoryPath("~/.claude/projects/x/memory/")).toBe(true);
+    expect(isMemoryPath("~/.claude/projects/x/memory-old/a.md")).toBe(false);
+    expect(isMemoryPath("/repo/docs/memory/a.md")).toBe(false);
+  });
+
+  it.each(MUST_WARN_MEMORY)("当たる: %s", (command) => {
+    expect(warned(command)).toHaveLength(1);
+    expect(warned(command)[0]).toContain("claude-config");
+    expect(run(CHECKS, command)).toEqual([]);
+  });
+
+  it.each(MUST_PASS_MEMORY)("当たらない: %s", (command) => {
+    expect(warned(command)).toEqual([]);
+  });
+
+  it("書く道具は書く先で見て、読む道具と他の場所には当たらない", () => {
+    for (const name of ["Write", "Edit", "MultiEdit"])
+      expect(tool(name, { file_path: `${MEMORY}/a.md` })).toHaveLength(1);
+    expect(tool("NotebookEdit", { notebook_path: `${MEMORY}/a.ipynb` })).toHaveLength(1);
+    expect(tool("Read", { file_path: `${MEMORY}/a.md` })).toEqual([]);
+    expect(tool("Write", { file_path: "/repo/docs/agents.md" })).toEqual([]);
+    expect(tool("Write", {})).toEqual([]);
   });
 });
 

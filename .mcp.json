@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "root=$(git rev-parse --show-toplevel) && cd \"$root\" && exec ./node_modules/.bin/playwright-mcp --config scripts/lib/playwright-mcp.json --image-responses omit"
+      ],
+      "env": {}
+    }
+  }
+}

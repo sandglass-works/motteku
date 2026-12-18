@@ -6,7 +6,7 @@
 
 | 仕組み                                  | 置き場                                                                 | 何を防ぐか                                                         |
 | --------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Playwright MCP を headless で立てる設定 | Claude Code は `pnpm mcp:setup`、Codex は `.codex/config.toml`         | ブラウザの窓が人の作業の最前面に出る（MCP の既定は headed）        |
+| Playwright MCP を headless で立てる設定 | Claude Code は `.mcp.json`、Codex は `.codex/config.toml`              | ブラウザの窓が人の作業の最前面に出る（MCP の既定は headed）        |
 | 言語・時刻帯の1箇所                     | `scripts/lib/playwright-mcp.json`（テストは `browser-locale.ts` 経由） | 英語のブラウザで日付の欄の書式・幅を測る                           |
 | 閉じ忘れの見張り                        | Stop フック `.claude/hooks/stop/browser-left-open.ts`                  | 1つ残ると同じ作業場所の後続が `Browser is already in use` で詰まる |
 | 掃除口                                  | `pnpm mcp:reap [--browsers]`（`scripts/mcp-reap.ts`）                  | 詰まったとき `pkill` で全作業場所を巻き込む                        |
@@ -18,17 +18,20 @@
 
 照合（ブラウザの見分け・自分の子孫か）は `scripts/lib/mcp-browser.ts` の1箇所で、見張りと掃除口が同じ関数を読む。dev サーバーの見分けは `scripts/lib/dev-server.ts` で、子孫の見分けは同じ関数を使う。
 
-## Claude Code の設定（`pnpm mcp:setup`）
+## MCP の登録
 
-- 登録は Claude Code の user スコープ。`.mcp.json` に書かない（同名なら user スコープが勝ち、効かない設定が残る）。プラグイン版の Playwright は `enabledPlugins` で切る（二重に立つと、設定が片方にしか効かない）。
-- 起動は `cd "$HOME" && exec npx @playwright/mcp@<版> --config ~/.claude/playwright-mcp.json --image-responses omit`。リポジトリの中で `npx` を叩くと devEngines（`onFail: download`）を踏む。版は両クライアントとも `package.json` の開発依存で固定する（`@latest` だとある朝から挙動が変わる）。
-- 設定ファイルには足りないキーだけ足す。目で見たいときは手元の設定だけ `headless: false` にすればよく、流し直しても戻らない。
-- 効くのは MCP サーバーが次に立ち上がったとき（新しいセッション）から。
+登録・設定ファイルはリポジトリに置き、手元のユーザー設定（`~/.claude.json`・`~/.claude/`・`~/.codex/`）には書かない。clone して `pnpm install` すれば、どの PC・どの worktree でも同じに動く。
+
+- Claude Code は `.mcp.json`、Codex は `.codex/config.toml` に `playwright` を1つ登録し、どちらも `scripts/lib/playwright-mcp.json`（headless shell・言語・時刻帯）を読む。`.mcp.json` の承認は `.claude/settings.json` の `enabledMcpjsonServers` で済ませる。プラグイン版の Playwright は `enabledPlugins` で切る（二重に立つと、設定が片方にしか効かない）。
+- 起動は `git rev-parse --show-toplevel` で作業ツリーの根へ移り、`./node_modules/.bin/playwright-mcp` を直に叩く。サブディレクトリから起動しても・worktree でも、その作業ツリーの設定と版を読む。版は `package.json` の開発依存で固定する（`npx …@latest` だとある朝から挙動が変わる。`npx` をリポジトリの中で叩くと devEngines の `onFail: download` も踏む）。
+- 信頼したフォルダでは、同名のサーバーは local → project → user の順に勝つ（Claude Code 2.1.332 で確かめた）。以前の手順で user スコープに入れた `playwright` が残っていても `.mcp.json` が効く。`claude mcp list` が「複数のスコープにある」と出すのが気になるなら `claude mcp remove playwright -s user` で消してよい。
+- 目で見たいときは、その人の手元だけ local スコープに同名で headed の登録を足す（`claude mcp add -s local`。local が project に勝ち、消せば戻る）。
+- 効いているかは `claude mcp get playwright` の Scope が `Project config` か、で見る。効くのは MCP サーバーが次に立ち上がったとき（新しいセッション）から。
 
 ## Codex の設定
 
 - 確認する worktree を信頼済みのプロジェクトとして開く。`pnpm install --frozen-lockfile` で固定版の MCP が入り、初回は `pnpm exec playwright-mcp install-browser chromium-headless-shell` で対応するブラウザを入れる。`/mcp` で `playwright` の接続を確認する。接続済みなら開いているスレッドでそのまま使える。
-- 起動時に `scripts/lib/playwright-mcp.json` を直接読む。Claude Code の設定の初期値もこのファイルにある。`--isolated` で接続ごとに Cookie とローカルストレージが分かれ、`browser_close` でその接続の状態を破棄する。
+- `--isolated` で接続ごとに Cookie とローカルストレージが分かれ、`browser_close` でその接続の状態を破棄する。
 - 閉じ忘れの Stop フックは Codex では素通りする。`pnpm mcp:reap --browsers` が探すのは永続プロファイルで、一時プロファイルは対象外。操作が失敗したときも同じセッションで `browser_close` を呼ぶ。
 
 ## Claude Code の永続プロファイルは作業場所ごと

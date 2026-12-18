@@ -376,36 +376,40 @@ describe("マージ済みの片づけ（prune.sh）", { timeout: 15_000 }, () =>
   });
 });
 
+/** pull の後の片づけ（裏で走る）のログ。 */
+const pruneLog = (main: string) => join(main, ".git", "wt-prune.log");
+
+/** 裏で走る片づけがログに `text` を書くまで待つ（最大10秒）。 */
+async function waitFor(main: string, text: string): Promise<string> {
+  for (let i = 0; i < 100; i++) {
+    const s = existsSync(pruneLog(main)) ? readFileSync(pruneLog(main), "utf8") : "";
+    if (s.includes(text)) return s;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return existsSync(pruneLog(main)) ? readFileSync(pruneLog(main), "utf8") : "";
+}
+
 describe("pull の後の片づけ（.husky/post-merge）", { timeout: 15_000 }, () => {
   const HOOK = join(REPO_ROOT, ".husky", "post-merge");
   const hook = (cwd: string, env: Record<string, string> = {}) =>
     sh(cwd, ["-c", 'sh -e "$0"', HOOK], { env: { CI: "", SKIP_WT_PRUNE: "", ...env } });
-  const log = (main: string) => join(main, ".git", "wt-prune.log");
   const fakePrune = (main: string, body: string) => {
     mkdirSync(join(main, "scripts", "worktree"), { recursive: true });
     writeFileSync(join(main, "scripts", "worktree", "prune.sh"), body);
   };
-  async function waitFor(main: string, text: string): Promise<string> {
-    for (let i = 0; i < 100; i++) {
-      const s = existsSync(log(main)) ? readFileSync(log(main), "utf8") : "";
-      if (s.includes(text)) return s;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    return existsSync(log(main)) ? readFileSync(log(main), "utf8") : "";
-  }
 
   it("worktree の中の pull では何もしない", () => {
     const { main } = repo();
     const a = addWorktree(main, "chore/40-a", "40-a");
     expect(hook(a).status).toBe(0);
-    expect(existsSync(log(main))).toBe(false);
+    expect(existsSync(pruneLog(main))).toBe(false);
   });
 
   it("SKIP_WT_PRUNE=1 なら本体でも起動しない", () => {
     const { main } = repo();
     const r = sh(main, ["-c", 'sh -ec "trap wait EXIT; . $0"', HOOK], { env: { CI: "", SKIP_WT_PRUNE: "1" } });
     expect(r.status).toBe(0);
-    expect(existsSync(log(main))).toBe(false);
+    expect(existsSync(pruneLog(main))).toBe(false);
   });
 
   it("片づけの終わりを待たずに抜け、結果はログに残る", async () => {
@@ -424,5 +428,71 @@ describe("pull の後の片づけ（.husky/post-merge）", { timeout: 15_000 }, 
     writeFileSync(userShell, '#!/bin/sh\nexport GH_CONFIG_DIR=from-user-shell\nexec /bin/sh "$@"\n', { mode: 0o755 });
     expect(hook(main, { SHELL: userShell }).status).toBe(0);
     expect(await waitFor(main, "gh=")).toContain("gh=from-user-shell");
+  });
+});
+
+describe("rebase の pull の後の片づけ（.husky/post-rewrite）", { timeout: 15_000 }, () => {
+  const quiet = { CI: "", SKIP_WT_PRUNE: "" };
+
+  /** 本体に push していないコミットを1つ置き、origin に別のコミットを足す（rebase の pull で早送りにならない形）。 */
+  function divergedMain() {
+    const { dir, main } = repo();
+    const other = join(dir, "other");
+    git(dir, "clone", "-q", join(dir, "origin.git"), other);
+    writeFileSync(join(other, "b.txt"), "b\n");
+    git(other, "add", ".");
+    git(other, "commit", "-q", "-m", "upstream");
+    git(other, "push", "-q", "origin", "main");
+    git(main, "branch", "-q", "-u", "origin/main");
+    writeFileSync(join(main, "a.txt"), "a\n");
+    git(main, "add", "a.txt");
+    git(main, "commit", "-q", "-m", "local");
+    // 片づけの代わり。走ったことだけをログに残す。
+    mkdirSync(join(main, "scripts", "worktree"), { recursive: true });
+    writeFileSync(join(main, "scripts", "worktree", "prune.sh"), "echo prune-ran\n");
+    return { dir, main };
+  }
+
+  /** husky の呼び方（`sh -e <フック>`）を真似た入口を、指定したフックの分だけ置く。 */
+  function hooksDir(dir: string, names: readonly string[]) {
+    const hooks = join(dir, "hooks");
+    mkdirSync(hooks, { recursive: true });
+    for (const name of names) {
+      writeFileSync(join(hooks, name), `#!/bin/sh\nexec sh -e "${join(REPO_ROOT, ".husky", name)}" "$@"\n`, {
+        mode: 0o755,
+      });
+    }
+    return hooks;
+  }
+
+  const pullRebase = (main: string, hooks: string) =>
+    sh(
+      main,
+      ["-c", `git -c user.name=t -c user.email=t@example.com -c core.hooksPath=${hooks} -c pull.rebase=true pull -q`],
+      { env: quiet },
+    );
+
+  it("手元にコミットがあると、rebase の pull では post-merge が走らない（post-rewrite が要る理由）", async () => {
+    const { dir, main } = divergedMain();
+    const r = pullRebase(main, hooksDir(dir, ["post-merge"]));
+    expect(r.status, r.stderr).toBe(0);
+    await new Promise((res) => setTimeout(res, 500));
+    expect(existsSync(pruneLog(main))).toBe(false);
+  });
+
+  it("post-rewrite があれば、rebase の pull でも片づけが走る", async () => {
+    const { dir, main } = divergedMain();
+    const r = pullRebase(main, hooksDir(dir, ["post-merge", "post-rewrite"]));
+    expect(r.status, r.stderr).toBe(0);
+    expect(await waitFor(main, "prune-ran")).toContain("prune-ran");
+  });
+
+  it("amend では何もしない／worktree の中では何もしない", () => {
+    const { main } = repo();
+    const a = addWorktree(main, "chore/41-a", "41-a");
+    const hook = join(REPO_ROOT, ".husky", "post-rewrite");
+    expect(sh(main, ["-c", 'sh -e "$0" amend', hook], { env: quiet }).status).toBe(0);
+    expect(sh(a, ["-c", 'sh -e "$0" rebase', hook], { env: quiet }).status).toBe(0);
+    expect(existsSync(pruneLog(main))).toBe(false);
   });
 });

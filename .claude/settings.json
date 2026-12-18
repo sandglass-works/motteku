@@ -3,6 +3,7 @@
   "enabledPlugins": {
     "playwright@claude-plugins-official": false
   },
+  "enabledMcpjsonServers": ["playwright"],
   "permissions": {
     "allow": [
       "mcp__playwright__browser_resize",
