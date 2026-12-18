@@ -118,12 +118,12 @@ describe("警告を出さないもの（MUST_PASS）", () => {
   });
 });
 
-const MEMORY = "/Users/someone/.claude/projects/-Users-someone-motteku/memory";
+const MEMORY = "~/.claude/projects/-work-motteku/memory";
 
 const MUST_WARN_MEMORY: readonly string[] = [
   `cat > ${MEMORY}/rule.md <<'EOF'\nbody\nEOF`,
   `echo "- [x](x.md)" >> ${MEMORY}/MEMORY.md`,
-  "echo x >> ~/.claude/projects/-Users-someone-motteku/memory/MEMORY.md",
+  "echo x >> /work/home/.claude/projects/-work-motteku/memory/MEMORY.md",
   `printf x | tee -a ${MEMORY}/MEMORY.md`,
   `cp scratch/x.md ${MEMORY}/`,
   `mv scratch/x.md ${MEMORY}/x.md`,
@@ -155,7 +155,7 @@ describe("メモリへ書く操作の警告", () => {
     expect(isMemoryPath(`${MEMORY}/a.md`)).toBe(true);
     expect(isMemoryPath(MEMORY)).toBe(true);
     expect(isMemoryPath("~/.claude/projects/x/memory/")).toBe(true);
-    expect(isMemoryPath("/Users/someone/.claude/projects/x/memory-old/a.md")).toBe(false);
+    expect(isMemoryPath("~/.claude/projects/x/memory-old/a.md")).toBe(false);
     expect(isMemoryPath("/repo/docs/memory/a.md")).toBe(false);
   });
 
