@@ -20,4 +20,5 @@ paths:
 
 - Server Action は `ActionState`（`lib/access/action-state.ts`）を返す。知らせるのは `Form` のトーストだけ。
 - 文言は体言で。文の形（「。」・です／ます）は `tests/ui-copy.test.ts` が落とす。
+- 絵文字と環境依存文字は使わず、アイコンや記号は `Icon` で描く（走査は `tests/ui-glyphs.test.ts`）。
 - 部品をマウントして確かめるテストは `*.test.tsx`（実ブラウザ）。
