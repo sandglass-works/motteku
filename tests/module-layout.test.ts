@@ -53,7 +53,7 @@ const ROLE_NAMES: ReadonlySet<string> = new Set([
 
 /** 分類名の例外（ディレクトリ → 理由）。 */
 const KIND_NAME_ALLOWED: ReadonlyMap<string, string> = new Map([
-  ["scripts/lib", "スクリプトから import する判定の純粋関数の置き場（仕様 new-project のツリー）"],
+  ["scripts/lib", "スクリプトから import する判定の純粋関数の置き場（docs/architecture.md）"],
 ]);
 
 /** `lib/` に同名のドメインが無い `components/` の下のディレクトリ（ディレクトリ → 理由）。 */

@@ -1,5 +1,5 @@
 /**
- * 区分値の許可値の置き場（仕様 db の DB1）。D1（SQLite）に enum 型は無いので、区分の列は text ＋ CHECK にする。
+ * 区分値の許可値の置き場。D1（SQLite）に enum 型は無いので、区分の列は text ＋ CHECK にする。
  *
  * 許可値は `as const` の配列でこのファイルに置き、DB の CHECK は `checkOf()`、アプリの判定は `isAllowed()`（lib/collections.ts）が
  * 同じ配列を読む。いまのスキーマに区分の列は無い。

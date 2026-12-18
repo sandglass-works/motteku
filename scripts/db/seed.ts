@@ -1,5 +1,5 @@
 /**
- * 手元の D1 に見本の表を足す（仕様 db の DB20 を D1 に読み替えたもの。docs/db.md「seed」）。`pnpm db:seed`。
+ * 手元の D1 に見本の表を足す（docs/db.md「seed」）。`pnpm db:seed`。
  *
  * - 本体は `runSeed(db)`。scripts/db/seed.db.test.ts も同じ関数を流し、制約が許す形の端（scripts/db/seed-shapes.ts）を数える
  * - 入口が開くのは作業場所の手元の D1 だけ。Miniflare は Cloudflare の資源に繋がないので、本番へは流れない（本番へ seed は流さない）

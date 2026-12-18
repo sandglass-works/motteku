@@ -1,5 +1,5 @@
 /**
- * Server Action の呼び出しを受け、**届かなかった送信を結果に変える**（仕様 ui-parts の UI6）。
+ * Server Action の呼び出しを受け、**届かなかった送信を結果に変える**。
  *
  * React 19 のフォームアクションが reject すると、その例外は描画中に投げ直されてエラー境界へ抜ける。
  * 通信断・サーバー落ちで、書いた内容ごとフォームが消え、送信が失敗したとも読めなくなる。
@@ -8,7 +8,7 @@
  * `redirect()` / `notFound()` は例外で伝える合図なので、判定を `unstable_rethrow` に任せて投げ直す
  * （丸めると保存後の遷移が黙って死ぬ）。
  *
- * 仕様の雛形にあるメンテナンス中の判定は持たない（メンテナンスの仕組みが無い）。
+ * メンテナンス中の判定は持たない（メンテナンスで止める仕組みが無い）。
  * フォームの送信は `Form` が内側で通すので、呼び出し側で書くのは Server Action を直に呼ぶときだけ。
  */
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";

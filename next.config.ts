@@ -2,7 +2,7 @@ import { FIXED_CSP, NOINDEX, SECURITY_HEADERS } from "./lib/csp/static-headers.t
 import type { NextConfig } from "next";
 
 /**
- * 全経路に付けるセキュリティヘッダ（仕様 auth-security の AS18）。
+ * 全経路に付けるセキュリティヘッダ。
  *
  * - `Referrer-Policy: no-referrer` … 幹事用リンクの値は URL のパスに入っている。外へのリンクを踏んでも送らない。
  *   vinext も Server Action の照合も Referer を読まないので、送らなくて困るものが無い

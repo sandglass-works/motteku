@@ -1,5 +1,5 @@
 /**
- * 画面の CSP（仕様 auth-security の AS18）。nonce ＋ `'strict-dynamic'` でスクリプトを絞る。
+ * 画面の CSP。nonce ＋ `'strict-dynamic'` でスクリプトを絞る。
  *
  * - nonce はリクエストごとに `proxy.ts` が作り、リクエストとレスポンスの両方に載せる。vinext はリクエスト側（と proxy の
  *   レスポンス側）の CSP から nonce を読み、自分が出す `<script>` に付ける（`vinext/dist/server/csp.js`）

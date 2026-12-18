@@ -75,7 +75,7 @@ export default defineConfig({
           setupFiles: ["./lib/testing/browser-setup.ts"],
           browser: {
             enabled: true,
-            // 窓を出さない（仕様 playwright の PW8）。入れるのは headless shell だけ。
+            // 窓を出さない（人の作業の最前面に出ない）。入れるのは headless shell だけ。
             headless: true,
             provider: playwright({ launchOptions: { ...LOCALE_LAUNCH }, contextOptions: { ...LOCALE_CONTEXT } }),
             instances: [{ browser: "chromium" }],

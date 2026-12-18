@@ -1,5 +1,5 @@
 /**
- * どのパスにどのヘッダが付くかを固定する（next.config.ts の `headers()`。仕様 auth-security の AS18）。
+ * どのパスにどのヘッダが付くかを固定する（next.config.ts の `headers()`）。
  *
  * パスへの当て方は vinext 自身の照合（`matchHeaders`・proxy の `matchesMiddleware`）に任せ、ここで正規表現を書き直さない。
  * 画面の CSP は proxy.ts が付けるので、CSP だけは「proxy が通るか」と合わせて1本かを見る。

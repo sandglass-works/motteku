@@ -1,5 +1,5 @@
 /**
- * 画面の URL を作る1箇所（仕様 new-project の NP17 の読み替え）。
+ * 画面の URL を作る1箇所。
  *
  * vinext の `typedRoutes` は `PageProps` / `LayoutProps` を作るが、`Link` の href の型は作らない（docs/architecture.md）。
  * そこで型の代わりに、href を組み立てるのをここの関数だけにする。ページを改名・移動したら、ここと app/ の置き場を一緒に直す。

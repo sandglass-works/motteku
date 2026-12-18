@@ -1,5 +1,5 @@
 /**
- * 立てっぱなしの dev サーバー（仕様 playwright の PW14）の純粋な部分: 照合・立てっぱなしの判定・設定と指示書の形。
+ * 立てっぱなしの dev サーバーの純粋な部分: 照合・立てっぱなしの判定・設定と指示書の形。
  * プロセスを起こして確かめるものは dev-server.shell.test.ts。
  */
 import { describe, expect, it } from "vitest";
