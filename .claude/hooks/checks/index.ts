@@ -6,6 +6,7 @@ import { closesIssueCheck } from "./closes-issue.ts";
 import { designMemoCheck } from "./design-memo.ts";
 import { directTscCheck } from "./direct-tsc.ts";
 import { localCleanupCheck } from "./local-cleanup.ts";
+import { memoryPlacementCheck } from "./memory-placement.ts";
 import { mergeCheck } from "./merge.ts";
 import { prBodyLengthCheck } from "./pr-body-length.ts";
 import { secretFilesCheck } from "./secret-files.ts";
@@ -30,4 +31,5 @@ export const CHECKS: readonly Check[] = [
 export const WARNINGS: Readonly<Record<string, Check>> = {
   "direct-tsc": directTscCheck,
   "verify-before-pr": verifyBeforePrCheck,
+  "memory-placement": memoryPlacementCheck,
 };
