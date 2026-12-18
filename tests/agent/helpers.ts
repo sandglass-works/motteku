@@ -50,6 +50,8 @@ export const hookOutput = (stdout: string) => JSON.parse(stdout) as HookOutput;
 export interface Settings {
   readonly permissions: Record<"allow" | "deny" | "ask", string[]>;
   readonly hooks: Record<string, { matcher?: string; hooks: { type: string; command: string }[] }[]>;
+  readonly enabledPlugins?: Record<string, boolean>;
+  readonly enabledMcpjsonServers?: string[];
 }
 
 export const settings = () => JSON.parse(read(".claude/settings.json")) as Settings;

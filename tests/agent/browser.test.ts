@@ -1,5 +1,5 @@
 /**
- * 画面の確認のブラウザ（仕様 playwright）の純粋な部分: MCP の設定・ブラウザの照合・閉じ忘れの判定・
+ * 画面の確認のブラウザの純粋な部分: MCP の設定・ブラウザの照合・閉じ忘れの判定・
  * 設定と指示書の形。プロセスを起こして確かめるものは browser.shell.test.ts。
  */
 import { describe, expect, it } from "vitest";
@@ -15,14 +15,7 @@ import {
   profileOf,
   workspaceHash,
 } from "../../scripts/lib/mcp-browser.ts";
-import {
-  fillMissing,
-  type Json,
-  launchLine,
-  PLAYWRIGHT_MCP_VERSION,
-  registrationOf,
-  requiredConfig,
-} from "../../scripts/lib/mcp-setup.ts";
+import config from "../../scripts/lib/playwright-mcp.json" with { type: "json" };
 import { read, settings } from "./helpers.ts";
 
 /** 実際に付くプロファイル（headless shell）と、チャンネルが違う古い名前。 */
@@ -31,11 +24,14 @@ const OLD_PROFILE = "/opt/cache/ms-playwright-mcp/mcp-chrome-deadbee";
 const browserArgs = (profile: string) =>
   `/opt/cache/ms-playwright/chromium_headless_shell-1247/chrome-mac/headless_shell --headless --user-data-dir=${profile} --remote-debugging-pipe about:blank`;
 
-describe("MCP の設定（pnpm mcp:setup）", () => {
-  const required = requiredConfig();
+describe("MCP の設定（リポジトリに置く）", () => {
+  const launch = (args: readonly string[]) => args.join(" ");
+  const mcpJson = JSON.parse(read(".mcp.json")) as {
+    mcpServers: Record<string, { command: string; args: string[] }>;
+  };
 
-  it("headless・headless shell・言語と時刻帯を入れる", () => {
-    expect(required).toEqual({
+  it("headless・headless shell・言語と時刻帯を1つの設定ファイルに持つ", () => {
+    expect(config).toEqual({
       browser: {
         browserName: "chromium",
         launchOptions: { channel: "chromium-headless-shell", headless: true, args: ["--lang=ja-JP"] },
@@ -44,52 +40,22 @@ describe("MCP の設定（pnpm mcp:setup）", () => {
     });
   });
 
-  it("空から入れるとまるごと入り、2回目は何も足さない", () => {
-    const first = fillMissing(undefined, required);
-    expect(first.value).toEqual(required);
-    expect(fillMissing(first.value, required).added).toEqual([]);
+  it("Claude Code は .mcp.json の playwright 1つを承認済みで使い、プラグイン版は切る", () => {
+    expect(Object.keys(mcpJson.mcpServers)).toEqual(["playwright"]);
+    expect(settings().enabledMcpjsonServers).toEqual(["playwright"]);
+    expect(settings().enabledPlugins?.["playwright@claude-plugins-official"]).toBe(false);
   });
 
-  it("手元で変えた値と、他の値を残す", () => {
-    const mine: Json = {
-      browser: {
-        launchOptions: { headless: false, args: ["--lang=ja-JP", "--foo"] },
-        initPage: ["/x.cjs"],
-      },
-    };
-    const { value, added } = fillMissing(mine, required);
-    expect(value).toEqual({
-      browser: {
-        launchOptions: { headless: false, args: ["--lang=ja-JP", "--foo"], channel: "chromium-headless-shell" },
-        initPage: ["/x.cjs"],
-        browserName: "chromium",
-        contextOptions: { locale: "ja-JP", timezoneId: "Asia/Tokyo" },
-      },
-    });
-    expect(added).toEqual(["browser.browserName", "browser.launchOptions.channel", "browser.contextOptions"]);
-  });
-
-  it("型が違う値は壊さない", () => {
-    expect(fillMissing({ browser: "x" }, required)).toEqual({ value: { browser: "x" }, added: [] });
-  });
-
-  it("起動コマンドは版を固定し、設定ファイルを読み、画像を会話に入れない", () => {
-    expect(PLAYWRIGHT_MCP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(launchLine()).toBe(
-      `cd "$HOME" && exec npx @playwright/mcp@${PLAYWRIGHT_MCP_VERSION} --config "$HOME/.claude/playwright-mcp.json" --image-responses omit`,
-    );
-  });
-
-  it("登録の判定（無い・読んでいる・別の形）", () => {
-    const withArgs = (line: string) => ({ mcpServers: { playwright: { command: "/bin/sh", args: ["-c", line] } } });
-    expect(registrationOf({}, "/h")).toEqual({ state: "missing" });
-    expect(registrationOf(undefined, "/h")).toEqual({ state: "missing" });
-    expect(registrationOf(withArgs(launchLine()), "/h")).toEqual({ state: "ok" });
-    expect(
-      registrationOf(withArgs(launchLine().replace('"$HOME/.claude', '"/h/.claude').replace('"$HOME', "")), "/h"),
-    ).toEqual({ state: "ok" });
-    expect(registrationOf(withArgs("npx @playwright/mcp@latest"), "/h").state).toBe("other");
-    expect(registrationOf(withArgs(launchLine().replace(PLAYWRIGHT_MCP_VERSION, "0.0.1")), "/h").state).toBe("other");
+  it("両クライアントとも、作業ツリーの根の固定版の MCP で同じ設定ファイルを読み、画像を会話に入れない", () => {
+    const codex = /\[mcp_servers\.playwright\][\s\S]*?args = \["-c", '([^']+)'\]/.exec(read(".codex/config.toml"))?.[1];
+    const claude = mcpJson.mcpServers["playwright"];
+    expect(claude?.command).toBe("/bin/sh");
+    for (const line of [launch(claude?.args ?? []), codex ?? ""]) {
+      expect(line).toContain('root=$(git rev-parse --show-toplevel) && cd "$root"');
+      expect(line).toContain("exec ./node_modules/.bin/playwright-mcp --config scripts/lib/playwright-mcp.json");
+      expect(line).toContain("--image-responses omit");
+      expect(line).not.toMatch(/npx|@latest|\$HOME/);
+    }
   });
 });
 
@@ -222,7 +188,7 @@ describe("閉じ忘れの判定", () => {
 });
 
 describe("設定と指示書", () => {
-  const s = settings() as ReturnType<typeof settings> & { enabledPlugins?: Record<string, boolean> };
+  const s = settings();
 
   it("画面確認で使う移動・入力・クリック・終了は確認なしで通し、スナップショットと画像の Read は塞ぐ", () => {
     for (const tool of ["resize", "navigate", "find", "evaluate", "fill_form", "type", "click", "close"]) {
@@ -264,9 +230,8 @@ describe("設定と指示書", () => {
     expect([...new Set(sizes(skill))]).toEqual([...new Set(sizes(read(".github/pull_request_template.md")))]);
   });
 
-  it("package.json に設定と掃除口の入口がある", () => {
+  it("package.json に掃除口の入口がある", () => {
     const pkg = read("package.json");
-    expect(pkg).toContain('"mcp:setup": "node scripts/mcp-setup.ts"');
     expect(pkg).toContain('"mcp:reap": "node scripts/mcp-reap.ts"');
   });
 });

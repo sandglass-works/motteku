@@ -7,7 +7,7 @@ description: 画面をブラウザ（Playwright MCP）で開いて確かめる�
 
 ## 0. 道具
 
-Claude Code で `mcp__playwright__*` が無い・ブラウザの窓が出てくるなら、`pnpm mcp:setup --dry-run` の出力を人に見せ、了承を取ってから `pnpm mcp:setup`（`~/.claude/` を書く）。効くのは新しいセッションから。Codex の導入は [ブラウザ確認の手引き](../../../docs/browser.md#codex-の設定)。
+登録はリポジトリにある（Claude Code は `.mcp.json`、Codex は `.codex/config.toml`）。`mcp__playwright__*` が無い・ブラウザの窓が出てくるなら、[ブラウザ確認の手引き](../../../docs/browser.md#mcp-の登録) の確かめ方を流す。
 
 ## 1. 確認先を開く
 
