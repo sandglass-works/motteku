@@ -1,5 +1,5 @@
 /**
- * 操作ボタンの行（仕様 ui-parts の UI1）。主操作は縦に積み、品目に付く操作は右端にまとめる。
+ * 操作ボタンの行。主操作は縦に積み、品目に付く操作は右端にまとめる。
  * 手書きの `flex … justify-end gap-…` の行は lint が落とす。
  */
 import type { ReactNode } from "react";

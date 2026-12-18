@@ -1,6 +1,6 @@
 /**
  * 最新のトースト（アプリ全体で1件）。`Form` が結果を渡し、`Toaster` が `useSyncExternalStore` で読む。
- * 知らせる口はここだけにする（仕様 ui-parts の UI5。ボタンの横にも出すと二重になる）。
+ * 知らせる口はここだけにする（ボタンの横にも出すと二重になる）。
  */
 
 export interface Toast {

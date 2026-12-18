@@ -1,5 +1,5 @@
 /**
- * seed を流した使い捨ての D1 で、制約が許す形の端が揃っているかを数える（仕様 db の DB20。scripts/db/seed-shapes.ts）。
+ * seed を流した使い捨ての D1 で、制約が許す形の端が揃っているかを数える（scripts/db/seed-shapes.ts）。
  * 列や区分の値を足して seed に無ければ落ちる。seed に足すか、作れない理由を `SHAPES_NOT_SEEDED` に書く。
  */
 import { eq } from "drizzle-orm";

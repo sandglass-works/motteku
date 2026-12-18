@@ -12,7 +12,7 @@ const each = (message: string, selectors: readonly string[]): RestrictedSyntax[]
   selectors.map((selector) => ({ selector, message }));
 
 /**
- * 区分値の判定を `as` で黙らせる形（NP14）。`includes` の結果は型ガードにならないので、
+ * 区分値の判定を `as` で黙らせる形。`includes` の結果は型ガードにならないので、
  * 通った値に `as T` を書くことになり、許可値を足し引きしても型で落ちない。
  */
 export const ALLOWED_VALUES = each(
@@ -29,7 +29,7 @@ export const ALLOWED_VALUES = each(
 );
 
 /**
- * スクリプトの引数の手書き（NP16）。知らないフラグを黙って捨てるので、`--dryrun` の打ち間違いで
+ * スクリプトの引数の手書き。知らないフラグを黙って捨てるので、`--dryrun` の打ち間違いで
  * 書き込みが走る。`=` を含む値を `split("=")[1]` で切り捨てる。
  */
 export const SCRIPT_ARGS = each("スクリプトの引数は cliArgs() / parseCliArgs()（scripts/lib/args.ts）で読む", [
@@ -43,7 +43,7 @@ export const SCRIPT_ARGS = each("スクリプトの引数は cliArgs() / parseCl
 ]);
 
 /**
- * 実行環境の TZ で動く Date の API と、日付キーの手作り（NP11）。本番の Workers は UTC、手元は JST なので、
+ * 実行環境の TZ で動く Date の API と、日付キーの手作り。本番の Workers は UTC、手元は JST なので、
  * 同じコードが環境で 9 時間ずれる。暦日は lib/time.ts の関数だけで切る。
  */
 export const LOCAL_TIME = [
@@ -73,7 +73,7 @@ export const ANY_JSON = each(
 );
 
 /**
- * 言語・時刻帯を渡さずに自動操作のブラウザを立てる形（仕様 playwright の PW6）。日付・時刻の欄の書式はブラウザの
+ * 言語・時刻帯を渡さずに自動操作のブラウザを立てる形。日付・時刻の欄の書式はブラウザの
  * UI 言語で決まり、渡し忘れると英語のブラウザで測る・撮ることになる（手元は日本語・CI だけ英語、も起きる）。
  */
 export const BROWSER_LOCALE = [
@@ -86,7 +86,7 @@ export const BROWSER_LOCALE = [
 ];
 
 /**
- * 画面の共通部品へ寄せる書き方（仕様 ui-parts の UI1・UI2・UI19）。部品そのもの（`UI_OWNERS`）だけが、自分の項目を外して書く。
+ * 画面の共通部品へ寄せる書き方。部品そのもの（`UI_OWNERS`）だけが、自分の項目を外して書く。
  */
 export const FORM_ACTION = each(
   "フォームは Form（components/Form.tsx）で書く。素の <form action> は失敗で入力が消え、届かない送信でエラー境界へ抜ける",
@@ -103,7 +103,7 @@ export const HAND_MADE_ACTION_ROW = each("操作ボタンの行は ActionRow（c
 ]);
 
 export const ROLE_DIALOG = each(
-  "モーダルの共通部品はまだ無い。要るときは <dialog> の showModal() で開く ModalShell を作って寄せる（仕様 ui-parts の UI11）",
+  "モーダルの共通部品はまだ無い。要るときは <dialog> の showModal() で開く ModalShell を作って寄せる（フォーカスの閉じ込めと Esc を部品ごとに書き分けない）",
   ["JSXAttribute[name.name='role'][value.value=/^(alert)?dialog$/]", "JSXOpeningElement[name.name='dialog']"],
 );
 
@@ -118,7 +118,7 @@ export const ICON_LIBRARY = each(
 );
 
 /**
- * 画面の URL の手書き（仕様 new-project の NP17 の読み替え）。vinext では Link の href に型が付かず、
+ * 画面の URL の手書き。vinext では Link の href に型が付かず、
  * ページを改名してもリンク切れが型で落ちない。組み立てを lib/href.ts の関数に限り、直す場所を1つにする。
  */
 export const RAW_HREF = each(
@@ -155,18 +155,17 @@ export const UI_OWNERS: ReadonlyMap<string, readonly RestrictedSyntax[]> = new M
 ]);
 
 /**
- * `confirm()` / `alert()`（仕様 ui-parts の UI3）。裸の呼び出しは `no-restricted-globals`、`window.confirm()` は
- * `no-restricted-properties` でしか拾えないので両方に置く。確認が要る操作が出たら ConfirmDialog を作って寄せる。
+ * `confirm()` / `alert()`。ブラウザの窓は見た目を画面に揃えられず、ボタンの文言も選べない。
+ * 裸の呼び出しは `no-restricted-globals`、`window.confirm()` は `no-restricted-properties` でしか拾えないので両方に置く。確認が要る操作が出たら ConfirmDialog を作って寄せる。
  */
-const DIALOG_MESSAGE =
-  "ブラウザの確認・警告の窓は使わない。確認が要るなら ConfirmDialog を作って寄せる（仕様 ui-parts の UI10）";
+const DIALOG_MESSAGE = "ブラウザの確認・警告の窓は使わない。確認が要るなら ConfirmDialog を作って寄せる";
 export const DIALOG_GLOBALS = ["confirm", "alert"].map((name) => ({ name, message: DIALOG_MESSAGE }));
 export const DIALOG_PROPERTIES = ["window", "globalThis", "self"].flatMap((object) =>
   ["confirm", "alert"].map((property) => ({ object, property, message: DIALOG_MESSAGE })),
 );
 
 /**
- * 生の SQL 式の型（仕様 db の DB19）。`sql<T>` の型引数は宣言だけで値を変換しない。D1 は時刻を整数で返すので、
+ * 生の SQL 式の型。`sql<T>` の型引数は宣言だけで値を変換しない。D1 は時刻を整数で返すので、
  * `sql<Date>` のまま読むと型は Date・中身は数になる。件数は drizzle の `count()` に寄せる（生の count( は数え方と型がずれる）。
  */
 export const RAW_SQL_TYPES = [
@@ -178,7 +177,7 @@ export const RAW_SQL_TYPES = [
   ]),
 ];
 
-/** 画面（app/・components/）から DB 層を読む import（仕様 db の DB5）。名前の付いた関数（lib/<ドメイン>/）を呼ぶ。 */
+/** 画面（app/・components/）から DB 層を読む import。名前の付いた関数（lib/<ドメイン>/）を呼ぶ。 */
 export const SCREEN_DB_IMPORTS = {
   patterns: [
     {

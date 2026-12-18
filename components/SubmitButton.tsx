@@ -1,5 +1,5 @@
 /**
- * 送信ボタン（仕様 ui-parts の UI7）。素の `<button type="submit">` は lint が落とす。
+ * 送信ボタン。素の `<button type="submit">` は lint が落とす。
  *
  * - 二重送信は ref で同期的に止める（disabled は再描画が間に合わず、連打の2打目が通る）
  * - ブラウザの必須チェックで submit が起きないなら、ロックしない（直した後の押下まで握り潰さない）

@@ -1,5 +1,5 @@
 /**
- * 参加者のページが読むもの。ページ（app/）は DB 層を import せず、この名前の付いた関数だけを呼ぶ（仕様 db の DB5）。
+ * 参加者のページが読むもの。ページ（app/）は DB 層を import せず、この名前の付いた関数だけを呼ぶ。
  * 通常の画面（worker/sheet-screen.ts）とサーバー描画が同じ関数を通り、照合から表示データまでを1回で読む。
  */
 import { notFound } from "next/navigation";

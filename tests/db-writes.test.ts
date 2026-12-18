@@ -1,5 +1,5 @@
 /**
- * 楽観ロックの通し忘れを落とす（仕様 db の DB9 を D1 に読み替えたもの。docs/db.md）。
+ * 楽観ロックの通し忘れを落とす（docs/db.md）。
  *
  * - 版（`revision` 列）を持つ表への UPDATE・upsert（`onConflictDoUpdate`）は、lib/db/revision.ts の `saveIfUnchanged` だけが書く。
  *   1本でも素の `.update()` が残ると、そこだけ版が進まず、古い画面からの書き込みが通る
