@@ -78,6 +78,10 @@ Workers Free の HTTP リクエストは CPU 10 ms が上限。実行環境に�
 - Turnstile の秘密鍵は対象 Worker の secret に置く。更新時は `cf workers secrets update`（ask）で入れる。Cloudflare は入れた値を API でもダッシュボードでも返さない（`cf workers secrets get` が返すのは名前と種類だけ）ので、本番の値をエージェントが読む口は無い。
 - 手元の秘密のファイル（`.env*`・`.dev.vars*`）は `settings.json` の `Read` の deny とフック（`.claude/hooks/checks/secret-files.ts`）で読めない。
 
+### 版ごとの URL
+
+- 版ごとの URL（Version URL）は本番の D1 につながる。直す前の版が開けたままにならないよう、`cloudflare.config.ts` の `previewUrls` で切ってある。デプロイの後、Workers → `motteku` → Settings の Domains & Routes で無効になっていることを確かめる。
+
 ### 環境の名前
 
 - 本番の画面の上端に札が出ていないこと、手元（`pnpm dev`）では `local` の札が出ることを確かめる。

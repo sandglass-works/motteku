@@ -58,6 +58,8 @@ export default defineConfig((ctx) => {
       triggers: [triggers.scheduled({ schedule: "17 * * * *" })],
       compatibilityDate: "2026-12-03",
       compatibilityFlags: ["nodejs_compat"],
+      // 版ごとの URL は本番の D1 につながり、直す前の版からも触れるので作らない。
+      previewUrls: false,
       assets: {
         htmlHandling: "none",
         notFoundHandling: "none",
