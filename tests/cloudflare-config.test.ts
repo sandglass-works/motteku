@@ -60,6 +60,13 @@ describe("環境の選び方", () => {
     expect(evaluate("production").WEB_ANALYTICS_TOKEN.value).toBe("");
   });
 
+  it("版ごとの URL を作らない（古い版から本番の D1 に触れない）", () => {
+    vi.stubEnv(PRODUCTION_D1_ID_VAR, SAMPLE_ID);
+    for (const mode of [undefined, "production"]) {
+      expect(config({ mode, isPreview: false }).worker.previewUrls).toBe(false);
+    }
+  });
+
   it("vinext の既定の例外ログを止めている（onRequestError を唯一の口にする）", () => {
     expect(evaluate(undefined).VINEXT_QUIET.value).toBe("1");
   });
